@@ -892,7 +892,7 @@ export default function LiveMonitor({
 
           {/* Video / Image Stage */}
           <div className="relative overflow-hidden rounded-box border border-base-300 bg-base-100">
-            <div className="relative flex aspect-[3/4] min-h-[360px] w-full items-center justify-center bg-base-200 sm:aspect-video">
+            <div className="relative flex aspect-[3/4] min-h-[380px] w-full items-center justify-center bg-base-200 sm:aspect-[4/3] lg:aspect-[16/10] lg:min-h-[520px]">
               {inputMode === 'webcam' ? (
                 <>
                   <video

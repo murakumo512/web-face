@@ -179,7 +179,7 @@ export default function App() {
     return (
       <div className="min-h-[100dvh] bg-base-200 text-base-content">
         <header className="sticky top-0 z-30 border-b border-base-300 bg-base-100">
-          <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex min-w-0 items-center gap-2.5">
               <button
                 type="button"
@@ -208,7 +208,7 @@ export default function App() {
           </div>
         </header>
 
-        <main className="mx-auto max-w-6xl space-y-5 px-4 py-5 sm:px-6 sm:py-6">
+        <main className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 sm:px-6 sm:py-6">
           {modelsError && (
             <div className="alert alert-error text-sm">
               <span>Gagal memuat model pengenalan wajah: {modelsError}</span>

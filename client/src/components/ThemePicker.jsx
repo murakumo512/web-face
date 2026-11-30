@@ -23,8 +23,11 @@ export default function ThemePicker({ compact = false }) {
 
       {open && (
         <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-10 z-50 w-56 rounded-box border border-base-300 bg-base-100 p-2 text-base-content shadow-md">
+          <div
+            className="fixed inset-0 z-40 bg-black/35 backdrop-blur-[1px] sm:bg-transparent sm:backdrop-blur-none"
+            onClick={() => setOpen(false)}
+          />
+          <div className="fixed inset-x-4 top-20 z-50 mx-auto max-w-xs rounded-2xl border border-base-300 bg-base-100 p-3 text-base-content shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mx-0 sm:mt-2 sm:w-60 sm:p-2 sm:shadow-lg">
             <div className="px-2 py-1 text-xs font-medium opacity-60">
               Tema ({DAISY_THEMES.length})
             </div>

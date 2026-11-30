@@ -519,7 +519,7 @@ export default function FaceRegistration({
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
       {/* Left: Capture & Recognition Verification */}
-      <div className="space-y-4 lg:col-span-7">
+      <div className="space-y-4 lg:col-span-8">
         <div className="card border border-base-300 bg-base-100">
           <div className="card-body gap-3 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -538,6 +538,7 @@ export default function FaceRegistration({
                   serverHealth={serverHealth}
                   useServerAi={useServerAi}
                   telemetry={telemetry}
+                  align="start"
                   compact
                 />
                 <div className="join">
@@ -567,7 +568,7 @@ export default function FaceRegistration({
               </div>
             </div>
 
-            <div className="relative flex aspect-[3/4] min-h-[360px] w-full items-center justify-center overflow-hidden rounded-box border border-base-300 bg-base-200 sm:aspect-[4/3] lg:aspect-video">
+            <div className="relative flex aspect-[3/4] min-h-[380px] w-full items-center justify-center overflow-hidden rounded-box border border-base-300 bg-base-200 sm:aspect-[4/3] lg:aspect-[16/10] lg:min-h-[540px]">
               {sourceMode === 'webcam' ? (
                 <>
                   <video
@@ -698,7 +699,7 @@ export default function FaceRegistration({
       </div>
 
       {/* Right: Verification Result & Registration Form */}
-      <div className="space-y-4 lg:col-span-5">
+      <div className="space-y-4 lg:col-span-4">
         <div className="card border border-base-300 bg-base-100">
           <div className="card-body gap-3.5 p-4 sm:p-5">
             <div>

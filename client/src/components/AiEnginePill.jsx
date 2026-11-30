@@ -60,10 +60,13 @@ export default function AiEnginePill({
 
       {open && (
         <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div
-            className={`absolute top-full z-50 mt-1.5 w-72 rounded-box border border-base-300 bg-base-100 p-3 text-xs text-base-content shadow-md ${
-              align === 'start' ? 'left-0' : 'right-0'
+            className="fixed inset-0 z-40 bg-black/35 backdrop-blur-[1px] sm:bg-transparent sm:backdrop-blur-none"
+            onClick={() => setOpen(false)}
+          />
+          <div
+            className={`fixed inset-x-4 top-20 z-50 mx-auto max-w-sm rounded-2xl border border-base-300 bg-base-100 p-4 text-sm text-base-content shadow-2xl sm:absolute sm:inset-x-auto sm:top-full sm:mx-0 sm:mt-2 sm:w-80 sm:p-3 sm:text-xs sm:shadow-lg ${
+              align === 'start' ? 'sm:left-0' : 'sm:right-0'
             }`}
           >
             <div className="mb-2 flex items-center justify-between border-b border-base-300 pb-2">
