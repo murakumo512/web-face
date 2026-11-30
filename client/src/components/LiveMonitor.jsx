@@ -282,7 +282,7 @@ export default function LiveMonitor({
     processingRef.current = true;
     const tickEpoch = getAiEpoch();
     const mobile = isMobileBrowser();
-    const nextDelay = useServerAi ? (mobile ? 220 : 160) : 100;
+    const nextDelay = useServerAi ? (mobile ? 80 : 60) : 70;
     try {
       const now = Date.now();
       const prevTracks = tracksRef.current;
@@ -388,7 +388,9 @@ export default function LiveMonitor({
           const lastLoggedAt = userCooldownRef.current.get(uid) || 0;
           isCooldown = Boolean(alreadyJam) || now - lastLoggedAt < cooldownSec * 1000;
 
-          if (framesSeen >= 2 && now - lastLoggedAt >= cooldownSec * 1000) {
+          const readyToRecord =
+            (framesSeen >= 1 && confidence >= 55) || framesSeen >= 2;
+          if (readyToRecord && now - lastLoggedAt >= cooldownSec * 1000) {
             userCooldownRef.current.set(uid, now);
             if (alreadyJam) {
               showToast('success', `${user.name} sudah presensi (${getSessionLabelFromTime(sessionTime)} ${sessionTime}) • Masuk jam ${alreadyJam} ✓`);

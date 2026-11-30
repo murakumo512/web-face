@@ -21,12 +21,15 @@ export async function loadFaceModels() {
       }
 
       const modelUrl = '/models';
+      // Load lightweight models first so camera & live recognition start quickly
       await Promise.all([
         faceapi.nets.tinyFaceDetector.loadFromUri(modelUrl),
-        faceapi.nets.ssdMobilenetv1.loadFromUri(modelUrl),
         faceapi.nets.faceLandmark68Net.loadFromUri(modelUrl),
         faceapi.nets.faceRecognitionNet.loadFromUri(modelUrl),
       ]);
+
+      // Lazy-load heavy SSD MobileNet in the background only for static photo fallback
+      faceapi.nets.ssdMobilenetv1.loadFromUri(modelUrl).catch(() => {});
 
       // Warmup TinyFaceDetector with a tiny blank canvas so first real frame doesn't freeze UI
       try {

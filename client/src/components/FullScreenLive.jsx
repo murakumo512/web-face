@@ -328,8 +328,8 @@ export default function FullScreenLive({
     const tickEpoch = getAiEpoch();
     const tickStart = performance.now();
     const mobile = isMobileBrowser();
-    const descriptorInterval = mobile ? 900 : 650;
-    let nextDelay = useServerAi ? (mobile ? 210 : 150) : mobile ? 120 : 80;
+    const descriptorInterval = mobile ? 700 : 500;
+    let nextDelay = useServerAi ? (mobile ? 80 : 60) : mobile ? 90 : 60;
 
     try {
       const now = Date.now();
@@ -432,7 +432,9 @@ export default function FullScreenLive({
           const lastLoggedAt = userCooldownRef.current.get(uid) || 0;
           isCooldown = Boolean(alreadyJam) || now - lastLoggedAt < cooldownSec * 1000;
 
-          if (framesSeen >= 2 && now - lastLoggedAt >= cooldownSec * 1000) {
+          const readyToRecord =
+            (framesSeen >= 1 && confidence >= 55) || framesSeen >= 2;
+          if (readyToRecord && now - lastLoggedAt >= cooldownSec * 1000) {
             userCooldownRef.current.set(uid, now);
             if (alreadyJam) {
               showToast('success', `${user.name} sudah presensi (${churchSessionLabel} ${sessionTime}) • Masuk jam ${alreadyJam} ✓`);

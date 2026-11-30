@@ -3,6 +3,7 @@ import { User } from '../models/User.js';
 import { findBestFaceMatch } from '../utils/faceMath.js';
 import { extractWithAiService, findBestSfaceMatch, pickPrimaryFace } from '../services/aiClient.js';
 import { normalizeWorkspace, workspaceQueryFilter } from '../utils/workspace.js';
+import { invalidateAiCandidatesCache } from './ai.js';
 import { rejectReadOnlyViewer } from '../utils/authToken.js';
 
 const router = express.Router();
@@ -235,6 +236,8 @@ router.post('/', rejectReadOnlyViewer, async (req, res) => {
       isActive: true,
     });
 
+    invalidateAiCandidatesCache(ws);
+
     res.status(201).json({
       message: 'Wajah berhasil dikenali dan disimpan ke MongoDB',
       user: serializeUserSummary(created),
@@ -290,6 +293,7 @@ router.put('/:id', rejectReadOnlyViewer, async (req, res) => {
     }
 
     await user.save();
+    invalidateAiCandidatesCache(user.workspace);
     res.json({
       message: 'Data pengguna berhasil diperbarui',
       user: serializeUserSummary(user),
@@ -306,6 +310,7 @@ router.delete('/:id', rejectReadOnlyViewer, async (req, res) => {
     if (!deleted) {
       return res.status(404).json({ error: 'Pengguna tidak ditemukan' });
     }
+    invalidateAiCandidatesCache(deleted.workspace);
     res.json({ message: `Pengguna "${deleted.name}" berhasil dihapus`, deletedId: deleted._id });
   } catch (err) {
     res.status(500).json({ error: 'Gagal menghapus pengguna', detail: err.message });

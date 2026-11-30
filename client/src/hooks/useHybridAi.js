@@ -158,7 +158,7 @@ export async function recognizeFrameHybrid({
 
   if (useServerAi) {
     try {
-      const frameB64 = captureVideoJpegBase64(mediaEl, mobile ? 448 : 512, 0.74);
+      const frameB64 = captureVideoJpegBase64(mediaEl, mobile ? 360 : 420, 0.65);
       const res = await api.aiRecognize(frameB64, workspace);
       const faces = (res.faces || []).map((f) => {
         const box = scaleBoxToSource(f.box, srcW, srcH, res.imageWidth, res.imageHeight);

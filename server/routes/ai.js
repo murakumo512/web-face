@@ -16,6 +16,58 @@ const syncCooldownMap = new Map();
 const SYNC_RETRY_COOLDOWN_MS = 5 * 60 * 1000;
 const SFACE_THRESHOLD = Number(process.env.SFACE_THRESHOLD) || 0.38;
 
+// In-memory candidate & sync cache per workspace so /api/ai/recognize doesn't hit MongoDB every frame
+const CANDIDATES_CACHE_TTL_MS = 15 * 1000;
+const SYNC_CHECK_INTERVAL_MS = 60 * 1000;
+const candidatesCache = new Map(); // ws -> { candidates, fetchedAt }
+const lastSyncCheckMap = new Map(); // ws -> timestamp
+
+export function invalidateAiCandidatesCache(workspace) {
+  if (workspace) {
+    candidatesCache.delete(normalizeWorkspace(workspace));
+  } else {
+    candidatesCache.clear();
+  }
+}
+
+async function getCachedCandidates(ws) {
+  const now = Date.now();
+  const cached = candidatesCache.get(ws);
+  if (cached && now - cached.fetchedAt < CANDIDATES_CACHE_TTL_MS) {
+    return cached.candidates;
+  }
+
+  const users = await User.find({
+    ...workspaceQueryFilter(ws),
+    isActive: true,
+    sfaceDescriptors: { $exists: true, $not: { $size: 0 } },
+  })
+    .select('_id name wilayah sfaceDescriptors')
+    .lean();
+
+  const candidates = users.map((u) => ({
+    userId: String(u._id),
+    name: u.name,
+    wilayah: u.wilayah || '',
+    embeddings: u.sfaceDescriptors || [],
+  }));
+
+  candidatesCache.set(ws, { candidates, fetchedAt: now });
+  return candidates;
+}
+
+function triggerBackgroundSyncIfDue(ws) {
+  const now = Date.now();
+  const lastCheck = lastSyncCheckMap.get(ws) || 0;
+  if (now - lastCheck < SYNC_CHECK_INTERVAL_MS) return;
+  lastSyncCheckMap.set(ws, now);
+  syncMissingSfaceEmbeddings(ws)
+    .then((synced) => {
+      if (synced > 0) invalidateAiCandidatesCache(ws);
+    })
+    .catch(() => {});
+}
+
 async function syncMissingSfaceEmbeddings(workspace) {
   const now = Date.now();
   const pendingUsers = await User.find({
@@ -142,22 +194,9 @@ router.post('/recognize', async (req, res, next) => {
     }
 
     const ws = normalizeWorkspace(workspace);
-    await syncMissingSfaceEmbeddings(ws);
+    triggerBackgroundSyncIfDue(ws);
 
-    const users = await User.find({
-      ...workspaceQueryFilter(ws),
-      isActive: true,
-      sfaceDescriptors: { $exists: true, $not: { $size: 0 } },
-    })
-      .select('_id name wilayah sfaceDescriptors')
-      .lean();
-
-    const candidates = users.map((u) => ({
-      userId: String(u._id),
-      name: u.name,
-      wilayah: u.wilayah || '',
-      embeddings: u.sfaceDescriptors || [],
-    }));
+    const candidates = await getCachedCandidates(ws);
 
     const result = await analyzeWithAiService(imageBase64, candidates, SFACE_THRESHOLD);
     return res.json({
