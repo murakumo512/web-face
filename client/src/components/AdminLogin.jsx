@@ -44,7 +44,7 @@ export default function AdminLogin({ targetLabel = 'Panel Admin', onBackToPortal
         </div>
       </header>
 
-      <main className="flex flex-1 items-center justify-center px-4 py-8">
+      <main className="flex flex-1 items-start justify-center overflow-y-auto px-4 py-6 pb-20 sm:items-center sm:py-8">
         <div className="card w-full max-w-sm border border-base-300 bg-base-100">
           <div className="card-body p-6 gap-4">
             <div className="flex items-center gap-3.5">

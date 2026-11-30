@@ -238,10 +238,10 @@ export default function FaceRegistration({
           isPreviewFace: faces.length === 1,
           trackLabel:
             faces.length === 1
-              ? `Wajah Terdeteksi (${Math.round(f.score * 100)}%) — Siap Capture`
-              : 'Pastikan Hanya 1 Wajah di Kamera',
+              ? `Siap Capture (${Math.round(f.score * 100)}%)`
+              : 'Harus 1 Wajah Saja',
         })),
-        { fitMode: 'contain', mirror: mirrorCamera }
+        { fitMode: 'cover', mirror: mirrorCamera }
       );
     } catch {
       // ignore transient errors
@@ -567,14 +567,14 @@ export default function FaceRegistration({
               </div>
             </div>
 
-            <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-box border border-base-300 bg-base-200">
+            <div className="relative flex aspect-[3/4] min-h-[360px] w-full items-center justify-center overflow-hidden rounded-box border border-base-300 bg-base-200 sm:aspect-[4/3] lg:aspect-video">
               {sourceMode === 'webcam' ? (
                 <>
                   <video
                     ref={videoRef}
                     muted
                     playsInline
-                    className={`h-full w-full object-contain ${mirrorCamera ? '-scale-x-100' : ''} ${cameraActive ? 'block' : 'hidden'}`}
+                    className={`h-full w-full object-cover ${mirrorCamera ? '-scale-x-100' : ''} ${cameraActive ? 'block' : 'hidden'}`}
                   />
                   {!cameraActive && (
                     <div className="p-6 text-center">

@@ -500,7 +500,7 @@ export default function LiveMonitor({
 
       tracksRef.current = updatedTracks;
       drawDetectionsOnCanvas(canvasRef.current, video, drawItems, {
-        fitMode: 'contain',
+        fitMode: 'cover',
         mirror: mirrorCamera,
       });
       setActiveFaces(drawItems);
@@ -892,14 +892,14 @@ export default function LiveMonitor({
 
           {/* Video / Image Stage */}
           <div className="relative overflow-hidden rounded-box border border-base-300 bg-base-100">
-            <div className="relative flex aspect-video w-full items-center justify-center bg-base-200">
+            <div className="relative flex aspect-[3/4] min-h-[360px] w-full items-center justify-center bg-base-200 sm:aspect-video">
               {inputMode === 'webcam' ? (
                 <>
                   <video
                     ref={videoRef}
                     muted
                     playsInline
-                    className={`h-full w-full object-contain ${mirrorCamera ? '-scale-x-100' : ''} ${cameraActive ? 'block' : 'hidden'}`}
+                    className={`h-full w-full object-cover ${mirrorCamera ? '-scale-x-100' : ''} ${cameraActive ? 'block' : 'hidden'}`}
                   />
                   {!cameraActive && (
                     <div className="flex flex-col items-center justify-center p-6 text-center sm:p-8">
