@@ -2,9 +2,18 @@
 const API_BASE = (import.meta.env.VITE_API_BASE || '/api').replace(/\/+$/, '');
 const TOKEN_STORAGE_KEY = 'mardonius_admin_token';
 
+// On Web, store admin token in sessionStorage (clears when browser closes so shared PCs stay safe).
+// On native Android app (Capacitor), use localStorage for convenience.
+function getTokenStore() {
+  if (typeof window !== 'undefined' && window.Capacitor?.isNativePlatform?.()) {
+    return window.localStorage;
+  }
+  return typeof window !== 'undefined' ? window.sessionStorage : null;
+}
+
 export function getStoredAdminToken() {
   try {
-    return localStorage.getItem(TOKEN_STORAGE_KEY) || '';
+    return getTokenStore()?.getItem(TOKEN_STORAGE_KEY) || '';
   } catch {
     return '';
   }
@@ -12,8 +21,14 @@ export function getStoredAdminToken() {
 
 export function setStoredAdminToken(token) {
   try {
-    if (token) localStorage.setItem(TOKEN_STORAGE_KEY, token);
-    else localStorage.removeItem(TOKEN_STORAGE_KEY);
+    const store = getTokenStore();
+    if (!store) return;
+    if (token) store.setItem(TOKEN_STORAGE_KEY, token);
+    else store.removeItem(TOKEN_STORAGE_KEY);
+    // Clean up any legacy token left in localStorage on web browsers
+    if (store === window.sessionStorage) {
+      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
   } catch {
     // ignore
   }

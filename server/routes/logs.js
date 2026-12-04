@@ -1,9 +1,11 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import { AttendanceLog } from '../models/AttendanceLog.js';
 import { User } from '../models/User.js';
 import { formatDateTimeID, getChurchSessionLabel, toLocalDateKey } from '../utils/dateUtils.js';
 import { normalizeWorkspace, workspaceQueryFilter } from '../utils/workspace.js';
-import { rejectReadOnlyViewer } from '../utils/authToken.js';
+import { rejectReadOnlyViewer, requireAdminAuth } from '../utils/authToken.js';
+import { escapeRegex } from '../utils/security.js';
 
 const router = express.Router();
 
@@ -79,8 +81,8 @@ router.get('/', async (req, res) => {
       filter.status = status;
     }
 
-    if (search.trim()) {
-      const regex = new RegExp(search.trim(), 'i');
+    if (typeof search === 'string' && search.trim()) {
+      const regex = new RegExp(escapeRegex(search.trim()), 'i');
       filter.$and = [
         wsFilter,
         {
@@ -275,9 +277,12 @@ router.post('/', async (req, res) => {
   }
 });
 
-// PUT /api/logs/:id - Update an existing attendance/counting log dynamically
-router.put('/:id', rejectReadOnlyViewer, async (req, res) => {
+// PUT /api/logs/:id - Update an existing attendance/counting log dynamically (Admin only)
+router.put('/:id', requireAdminAuth, async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: 'ID log tidak valid' });
+    }
     const log = await AttendanceLog.findById(req.params.id);
     if (!log) {
       return res.status(404).json({ error: 'Log tidak ditemukan' });
@@ -350,9 +355,12 @@ router.put('/:id', rejectReadOnlyViewer, async (req, res) => {
   }
 });
 
-// DELETE /api/logs/:id - Delete a specific log entry
-router.delete('/:id', rejectReadOnlyViewer, async (req, res) => {
+// DELETE /api/logs/:id - Delete a specific log entry (Admin only)
+router.delete('/:id', requireAdminAuth, async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: 'ID log tidak valid' });
+    }
     const deleted = await AttendanceLog.findByIdAndDelete(req.params.id);
     if (!deleted) {
       return res.status(404).json({ error: 'Log tidak ditemukan' });

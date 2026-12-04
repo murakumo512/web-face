@@ -283,10 +283,31 @@ async function runTests() {
     const eveningLog = (await res.json()).log;
     assert.equal(eveningLog.sessionLabel, 'Gereja Sore');
 
-    // Dynamic edit of existing log (PUT /api/logs/:id)
+    // Unauthenticated PUT/DELETE on logs & users must be blocked (401) when authEnabled is true
     res = await fetch(`${baseUrl}/logs/${churchLog._id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ notes: 'Should fail unauthenticated' }),
+    });
+    assert.equal(res.status, 401);
+
+    // Login as admin for authenticated log/user mutations
+    res = await fetch(`${baseUrl}/site-config/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'admin', password: process.env.ADMIN_DEFAULT_PASSWORD || 'riel2026' }),
+    });
+    assert.equal(res.status, 200);
+    const adminToken = (await res.json()).token;
+    assert.ok(adminToken);
+
+    // Dynamic edit of existing log (PUT /api/logs/:id)
+    res = await fetch(`${baseUrl}/logs/${churchLog._id}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
       body: JSON.stringify({
         wilayah: 'Wilayah 7',
         sessionTime: '18:15',
@@ -302,7 +323,10 @@ async function runTests() {
     // Revert back to 09:00 so summary counts remain 1 morning + 1 evening
     res = await fetch(`${baseUrl}/logs/${churchLog._id}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
       body: JSON.stringify({ sessionTime: '09:00' }),
     });
     assert.equal(res.status, 200);
@@ -325,9 +349,18 @@ async function runTests() {
     assert.equal(gerejaSummary.eveningCount, 1);
     assert.equal(gerejaSummary.totalRegisteredUsersInDb, 1);
 
-    await fetch(`${baseUrl}/logs/${churchLog._id}`, { method: 'DELETE' });
-    await fetch(`${baseUrl}/logs/${eveningLog._id}`, { method: 'DELETE' });
-    await fetch(`${baseUrl}/users/${churchUser._id}`, { method: 'DELETE' });
+    await fetch(`${baseUrl}/logs/${churchLog._id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    await fetch(`${baseUrl}/logs/${eveningLog._id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    await fetch(`${baseUrl}/users/${churchUser._id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
 
     // 8d. SiteConfig (Auth Login Gate, Enable/Disable Login Toggle, DaisyUI theme, CMS & Add Section)
     res = await fetch(`${baseUrl}/site-config`);

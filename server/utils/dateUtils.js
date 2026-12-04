@@ -71,10 +71,13 @@ export function getChurchSessionLabel(dateInput = new Date(), cutoffHour = 14) {
 }
 
 /**
- * Escape a value for RFC-4180 CSV cells.
+ * Escape a value for RFC-4180 CSV cells and neutralize spreadsheet formula injection (=, +, -, @).
  */
 export function escapeCsvCell(value) {
-  const str = value === null || value === undefined ? '' : String(value);
+  let str = value === null || value === undefined ? '' : String(value);
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
   if (/[",\n\r]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }

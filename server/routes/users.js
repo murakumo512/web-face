@@ -1,10 +1,12 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import { User } from '../models/User.js';
 import { findBestFaceMatch } from '../utils/faceMath.js';
 import { extractWithAiService, findBestSfaceMatch, pickPrimaryFace } from '../services/aiClient.js';
 import { normalizeWorkspace, workspaceQueryFilter } from '../utils/workspace.js';
 import { invalidateAiCandidatesCache } from './ai.js';
-import { rejectReadOnlyViewer } from '../utils/authToken.js';
+import { rejectReadOnlyViewer, requireAdminAuth } from '../utils/authToken.js';
+import { escapeRegex } from '../utils/security.js';
 
 const router = express.Router();
 
@@ -52,8 +54,8 @@ router.get('/', async (req, res) => {
       filter.isActive = false;
     }
 
-    if (search.trim()) {
-      const regex = new RegExp(search.trim(), 'i');
+    if (typeof search === 'string' && search.trim()) {
+      const regex = new RegExp(escapeRegex(search.trim()), 'i');
       filter.$and = [
         workspaceQueryFilter(ws),
         {
@@ -247,9 +249,12 @@ router.post('/', rejectReadOnlyViewer, async (req, res) => {
   }
 });
 
-// PUT /api/users/:id - Update user metadata or face sample
-router.put('/:id', rejectReadOnlyViewer, async (req, res) => {
+// PUT /api/users/:id - Update user metadata or face sample (Admin only)
+router.put('/:id', requireAdminAuth, async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: 'ID pengguna tidak valid' });
+    }
     const user = await User.findById(req.params.id);
     if (!user) {
       return res.status(404).json({ error: 'Pengguna tidak ditemukan' });
@@ -303,9 +308,12 @@ router.put('/:id', rejectReadOnlyViewer, async (req, res) => {
   }
 });
 
-// DELETE /api/users/:id - Delete user
-router.delete('/:id', rejectReadOnlyViewer, async (req, res) => {
+// DELETE /api/users/:id - Delete user (Admin only)
+router.delete('/:id', requireAdminAuth, async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: 'ID pengguna tidak valid' });
+    }
     const deleted = await User.findByIdAndDelete(req.params.id);
     if (!deleted) {
       return res.status(404).json({ error: 'Pengguna tidak ditemukan' });

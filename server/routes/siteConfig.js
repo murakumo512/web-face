@@ -6,9 +6,21 @@ import {
   hashPassword,
   verifyPassword,
 } from '../models/SiteConfig.js';
-import { extractBearer, signAuthToken, verifyAuthToken } from '../utils/authToken.js';
+import {
+  extractBearer,
+  invalidateAuthEnabledCache,
+  signAuthToken,
+  verifyAuthToken,
+} from '../utils/authToken.js';
+import { createRateLimiter } from '../utils/security.js';
 
 const router = express.Router();
+
+const loginRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 12,
+  message: 'Terlalu banyak percobaan login gagal. Coba lagi nanti',
+});
 
 const ALLOWED_THEMES = new Set([
   'light',
@@ -155,8 +167,8 @@ router.get('/', async (req, res) => {
   }
 });
 
-// POST /api/site-config/login - Authenticate with role ('admin' | 'viewer')
-router.post('/login', async (req, res) => {
+// POST /api/site-config/login - Authenticate with role ('admin' | 'viewer'), rate-limited against brute-force
+router.post('/login', loginRateLimiter, async (req, res) => {
   try {
     const doc = await ensureConfigDoc();
     const { username = '', password = '' } = req.body || {};
@@ -232,7 +244,7 @@ router.get('/verify', async (req, res) => {
 });
 
 // POST /api/site-config/change-password - Logged-in user (admin or viewer) changes own password
-router.post('/change-password', async (req, res) => {
+router.post('/change-password', loginRateLimiter, async (req, res) => {
   try {
     const doc = await ensureConfigDoc();
     const decoded = verifyAuthToken(extractBearer(req));
@@ -513,6 +525,7 @@ router.put('/', async (req, res) => {
       { $set: merged },
       { new: true, upsert: true, runValidators: true }
     );
+    invalidateAuthEnabledCache();
 
     res.json({
       message: 'Konfigurasi cPanel & tampilan berhasil disimpan ke MongoDB',
